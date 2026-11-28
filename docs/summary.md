@@ -33,7 +33,7 @@ Bingmail 是部署在 Cloudflare 上的个人网页邮箱：使用自有域名�
 - 没有用户可配置的 Webhook（TG、Bark、钉钉、企业微信等）。
 - 自动化测试覆盖单元、路由和本地模拟；真实 Cloudflare 环境的收信 → Queue → R2/D1 → 通知端到端测试尚未建立。
 - 邮件 HTML 的主防线是 DOMPurify、禁止危险标签/属性、Shadow DOM、链接隔离和图片代理。HTML 下载接口的 CSP 不应被描述为阅读器本身的 CSP 沙箱。
-- 密钥（`JWT_SECRET`、`RESEND_API_KEY`、`TURNSTILE_SECRET`）统一迁移至 Cloudflare Secrets Store；Turnstile 仅通过 Cloudflare 配置，已移除 D1 `turnstile_secret` 及网页端 Turnstile 表单。
+- 密钥（`JWT_SECRET`、`RESEND_API_KEY`、`TURNSTILE_SECRET`）统一由 Worker Secret（或本地 `.dev.vars`）托管；Turnstile 仅通过 Cloudflare 配置，已移除 D1 `turnstile_secret` 及网页端 Turnstile 表单。
 
 ## 验证基线
 

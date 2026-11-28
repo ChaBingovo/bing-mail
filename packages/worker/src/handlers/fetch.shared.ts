@@ -201,11 +201,11 @@ export async function setSetting(env: Env, key: string, value: string) {
     .run();
 }
 
-export async function getTurnstileConfig(env: Env) {
+export function getTurnstileConfig(env: Env) {
   const mode = parseTurnstileMode(typeof env.TURNSTILE_MODE === "string" ? env.TURNSTILE_MODE : "") ?? "off";
   const siteKey = (typeof env.TURNSTILE_SITE_KEY === "string" ? env.TURNSTILE_SITE_KEY : "").trim();
-  const secret = (await readSecret(env.TURNSTILE_SECRET)) ?? "";
-  return { mode, siteKey, secret, hasSecret: Boolean(secret) };
+  const secret = readSecret(env.TURNSTILE_SECRET) ?? "";
+  return Promise.resolve({ mode, siteKey, secret, hasSecret: Boolean(secret) });
 }
 
 export function getTurnstileToken(body: unknown) {

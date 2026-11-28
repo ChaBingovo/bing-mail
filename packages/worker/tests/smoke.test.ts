@@ -31,8 +31,8 @@ test("verifyJwtWithEnv verifies signed token", async () => {
   expect(withEnv?.sub).toBe("u1");
 });
 
-test("readSecret reads SecretsStoreSecret bindings and treats missing secrets as null", async () => {
-  expect(await readSecret({ get: async () => "  store-secret  " })).toBe("store-secret");
-  expect(await readSecret({ get: async () => { throw new Error("not found"); } })).toBeNull();
-  expect(await readSecret(undefined)).toBeNull();
+test("readSecret trims non-empty strings and treats blank values as null", () => {
+  expect(readSecret("  worker-secret  ")).toBe("worker-secret");
+  expect(readSecret("   ")).toBeNull();
+  expect(readSecret(undefined)).toBeNull();
 });

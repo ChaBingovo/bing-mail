@@ -5,7 +5,7 @@
 - 已登录 Wrangler（或使用 Cloudflare 一键部署 / Workers Builds 导入仓库自动创建 D1、R2、Queue）。
 - 若绑定的不是自动新建的已有资源，确认 D1、R2 bucket、Queue 名称与 `wrangler.jsonc` 一致。
 - Email Routing、MX 记录和目标 Worker 路由已在 Cloudflare 控制台配置。
-- 已在 Cloudflare Secrets Store 创建对应 Store，并在 `wrangler.jsonc` 的 `secrets_store_secrets` 中将 `<SECRETS_STORE_ID>` 替换为你的 `store_id`，同时在 Store 中写入 `JWT_SECRET`；使用 Resend 发信或启用 Turnstile 时同步写入 `RESEND_API_KEY` / `TURNSTILE_SECRET`（并在 Worker 变量中配置 `TURNSTILE_MODE` 与 `TURNSTILE_SITE_KEY`）。不要把密钥写进 D1 设置或提交到仓库。
+- `JWT_SECRET` 已通过 Cloudflare Worker Secrets（或 `wrangler secret put JWT_SECRET`）配置；使用 Resend 发信或启用 Turnstile 时同步配置 `RESEND_API_KEY` / `TURNSTILE_SECRET`（并在 Worker 变量中配置 `TURNSTILE_MODE` 与 `TURNSTILE_SITE_KEY`）。不要把密钥写进 D1 设置或提交到仓库。
 
 ## 2. 验证与迁移
 

@@ -32,7 +32,7 @@ export function normalizeSendProvider(value: unknown): SendProvider | null {
 export async function getSendCapabilities(env: Env): Promise<SendCapabilities> {
   return {
     cloudflare: Boolean(env.EMAIL && typeof env.EMAIL.send === "function"),
-    resend: Boolean(await readSecret(env.RESEND_API_KEY)),
+    resend: Boolean(readSecret(env.RESEND_API_KEY)),
   };
 }
 
@@ -134,7 +134,7 @@ export async function sendOutboundEmail(
   }
 
   if (provider === "resend") {
-    const apiKey = (await readSecret(env.RESEND_API_KEY)) ?? "";
+    const apiKey = readSecret(env.RESEND_API_KEY) ?? "";
     if (!apiKey) {
       throw new OutboundNotConfiguredError("resend");
     }

@@ -258,10 +258,10 @@ export function SetupView(props: {
                         "bg-amber-500/15 text-amber-300": !capabilities()?.resend,
                       }}
                     >
-                      {capabilities()?.resend ? "已检测到 RESEND_API_KEY" : "需在 Secrets Store 配置 RESEND_API_KEY"}
+                      {capabilities()?.resend ? "已检测到 RESEND_API_KEY" : "需配置 RESEND_API_KEY Secret"}
                     </span>
                   </div>
-                  <div class="mt-0.5 text-[11px] text-zinc-400">通过 Resend REST API 发送（密钥由 Secrets Store 托管）</div>
+                  <div class="mt-0.5 text-[11px] text-zinc-400">通过 Resend REST API 发送（密钥由 Worker Secret 托管）</div>
                 </button>
               </div>
             </div>

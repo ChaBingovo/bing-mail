@@ -179,7 +179,7 @@ function GuestView() {
       return "D1 数据库尚未初始化表结构（未执行迁移）。请在 Workers Builds 的 Deploy command 中改为 `bun run deploy`，或执行 `npx wrangler d1 migrations apply DB --remote`。";
     }
     if (!s.hasJwtSecret) {
-      return "尚未配置 `JWT_SECRET`。请在 Cloudflare Secrets Store 创建 `JWT_SECRET` 并在 `wrangler.jsonc` 填写 `store_id` 后重新部署。";
+      return "尚未配置 `JWT_SECRET` Secret。请在 Cloudflare Worker 的 Settings → Variables and Secrets 中添加 `JWT_SECRET` 后重新部署或刷新。";
     }
     return "";
   };

@@ -22,23 +22,6 @@
       "name": "EMAIL"
     }
   ],
-  "secrets_store_secrets": [
-    {
-      "binding": "JWT_SECRET",
-      "store_id": "<SECRETS_STORE_ID>",
-      "secret_name": "JWT_SECRET"
-    },
-    {
-      "binding": "RESEND_API_KEY",
-      "store_id": "<SECRETS_STORE_ID>",
-      "secret_name": "RESEND_API_KEY"
-    },
-    {
-      "binding": "TURNSTILE_SECRET",
-      "store_id": "<SECRETS_STORE_ID>",
-      "secret_name": "TURNSTILE_SECRET"
-    }
-  ],
   "triggers": {
     // Daily sweep that marks abandoned PENDING mail as FAILED; see handleScheduled in
     // packages/worker/src/handlers/maintenance.ts. Mail is never expired by age.

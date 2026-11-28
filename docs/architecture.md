@@ -49,7 +49,7 @@ Queue Consumer
 - 会话使用 HttpOnly、SameSite Cookie；改密码后 JWT 的密码版本不再匹配，从而吊销旧会话。
 - 外部图片走 `/api/media/proxy`，执行协议、私网、重定向、大小和内容类型校验；CID 图片改写为鉴权附件端点。
 - 邮件 HTML 在浏览器端经 DOMPurify 清洗并放入 Shadow DOM。HTML 下载接口的 CSP 是额外保护，但不等同于阅读器渲染时的 CSP 沙箱。
-- `JWT_SECRET`、`RESEND_API_KEY`、`TURNSTILE_SECRET` 等密钥统一通过 Cloudflare Secrets Store（`wrangler.jsonc` `secrets_store_secrets`）读取（本地测试可传字符串 mock）；D1 `app_settings` 不再读写 Turnstile 配置。
+- `JWT_SECRET`、`RESEND_API_KEY`、`TURNSTILE_SECRET` 等密钥只可放在 Worker Secret 或本地 `.dev.vars`；D1 `app_settings` 不再读写 Turnstile 配置。
 
 ## 已实现与未实现
 
