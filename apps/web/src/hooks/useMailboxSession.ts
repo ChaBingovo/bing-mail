@@ -147,19 +147,39 @@ export function useMailboxSession(app: AppContextValue, getIsVisible: () => bool
     );
   };
 
-  const [detail, { refetch: refetchDetail, mutate: mutateDetail }] = createResource(selectedId, async (id) => {
+  // Detail, HTML and text are fetched together so the viewer swaps in one step.
+  // A Solid resource keeps its previous value while the next key loads, so the
+  // exposed accessors below only return content that belongs to the selected id;
+  // otherwise the viewer shows a skeleton instead of the previously opened mail.
+  type OpenedContent = { detail: MessageDetail; html: string; text: string };
+  const [content, { refetch: refetchContent, mutate: mutateContent }] = createResource(selectedId, async (id) => {
     if (!id || app.page() !== "inbox") return null;
     const prevMeta = displayedMessages().find((m) => m.id === id);
     const wasUnread = prevMeta ? !prevMeta.isRead : false;
-    const data = await app.api.apiJson<{ message: MessageDetail }>(`/api/messages/${encodeURIComponent(id)}`);
+    const enc = encodeURIComponent(id);
+    const [data, html, text] = await Promise.all([
+      app.api.apiJson<{ message: MessageDetail }>("/api/messages/" + enc),
+      app.api.apiText("/api/messages/" + enc + "/html").catch(() => ""),
+      app.api.apiText("/api/messages/" + enc + "/text").catch(() => ""),
+    ]);
     updateLocalMessageRead(id, true);
     if (wasUnread) {
       const addr = mailboxAddress() || "";
       if (addr) app.setUnseen(addr, Math.max(0, currentUnseen() - 1));
     }
-    return data.message;
+    return { detail: data.message, html, text } satisfies OpenedContent;
   });
-
+  const currentContent = createMemo(() => {
+    const c = content();
+    const id = selectedId();
+    return c && id && c.detail.id === id ? c : null;
+  });
+  const detail = () => currentContent()?.detail ?? null;
+  const html = () => currentContent()?.html ?? "";
+  const text = () => currentContent()?.text ?? "";
+  /** True from selection until that mail's content has fully arrived. */
+  const detailLoading = () => Boolean(selectedId()) && !currentContent() && !content.error;
+  const detailError = () => (selectedId() && !currentContent() && content.error ? "邮件加载失败，请重试" : "");
   /** Server-owned read marker; `since` in the red-dot response is authoritative. */
   const [readMarker, setReadMarkerRaw] = createSignal(0);
   const [readMarkerLoaded, setReadMarkerLoaded] = createSignal(false);
@@ -190,7 +210,7 @@ export function useMailboxSession(app: AppContextValue, getIsVisible: () => bool
       setMorePages((pages) =>
         pages.map((p) => ({ ...p, messages: p.messages.map((m) => ({ ...m, isRead: true })) })),
       );
-      mutateDetail((prev) => (prev ? { ...prev, isRead: true } : prev));
+      mutateContent((prev) => (prev ? { ...prev, detail: { ...prev.detail, isRead: true } } : prev));
       if (typeof data.since === "number") setReadMarker(data.since);
       const addr = mailboxAddress() || "";
       if (addr) app.setUnseen(addr, data.newCount ?? 0);
@@ -203,7 +223,7 @@ export function useMailboxSession(app: AppContextValue, getIsVisible: () => bool
     const action = read ? "read" : "unread";
     await app.api.apiJson(`/api/messages/${encodeURIComponent(id)}/${action}`, { method: "POST" });
     updateLocalMessageRead(id, read);
-    mutateDetail((prev) => (prev && prev.id === id ? { ...prev, isRead: read } : prev));
+    mutateContent((prev) => (prev && prev.detail.id === id ? { ...prev, detail: { ...prev.detail, isRead: read } } : prev));
     const addr = mailboxAddress() || "";
     if (addr) {
       const delta = read ? -1 : 1;
@@ -214,7 +234,7 @@ export function useMailboxSession(app: AppContextValue, getIsVisible: () => bool
   /** Re-queue a FAILED message for parsing; refreshes both the row and the list. */
   const retryMessage = async (id: string) => {
     await app.api.apiJson(`/api/messages/${encodeURIComponent(id)}/retry`, { method: "POST" });
-    void refetchDetail();
+    void refetchContent();
     void refetchMessages();
   };
 
@@ -229,16 +249,6 @@ export function useMailboxSession(app: AppContextValue, getIsVisible: () => bool
   const dropLocalMessage = (id: string) => {
     setMorePages((pages) => dropMessage(pages, id));
   };
-
-  const [html] = createResource(selectedId, async (id) => {
-    if (!id || app.page() !== "inbox") return "";
-    return app.api.apiText(`/api/messages/${encodeURIComponent(id)}/html`);
-  });
-
-  const [text] = createResource(selectedId, async (id) => {
-    if (!id || app.page() !== "inbox") return "";
-    return app.api.apiText(`/api/messages/${encodeURIComponent(id)}/text`);
-  });
 
   createEffect(() => {
     if (app.page() !== "inbox") return;
@@ -311,6 +321,8 @@ export function useMailboxSession(app: AppContextValue, getIsVisible: () => bool
     hasMore,
     selectedId,
     detail,
+    detailLoading,
+    detailError,
     html,
     text,
     retryMessage,

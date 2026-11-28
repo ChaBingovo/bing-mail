@@ -79,13 +79,13 @@ test("each batch sweeps before processing, with the TTL-derived cutoffs", async 
 
   const [lockCutoff, maxAttempts, attemptCutoff] = sweep!.args as [number, number, number];
   expect(maxAttempts).toBe(5);
-  // TTL is 60s: a lock older than that counts as abandoned (~= now - 60s)
-  expect(lockCutoff).toBeGreaterThanOrEqual(before - 60_000 - 50);
-  expect(lockCutoff).toBeLessThanOrEqual(after - 60_000 + 50);
+  // TTL is 300s (5 minutes): a lock older than that counts as abandoned (~= now - 300s)
+  expect(lockCutoff).toBeGreaterThanOrEqual(before - 300_000 - 50);
+  expect(lockCutoff).toBeLessThanOrEqual(after - 300_000 + 50);
   // the retry-exhausted branch is deliberately more conservative: an even older cutoff
   expect(attemptCutoff).toBeLessThan(lockCutoff);
-  expect(attemptCutoff).toBeGreaterThanOrEqual(before - 360_000 - 50);
-  expect(attemptCutoff).toBeLessThanOrEqual(after - 360_000 + 50);
+  expect(attemptCutoff).toBeGreaterThanOrEqual(before - 1_800_000 - 50);
+  expect(attemptCutoff).toBeLessThanOrEqual(after - 1_800_000 + 50);
 });
 
 test("a failing sweep is swallowed so real parsing still runs", async () => {

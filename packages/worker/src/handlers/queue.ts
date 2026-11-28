@@ -158,14 +158,12 @@ function extractJsonObject(value: string) {
 
 /** Exported so tests can assert the exact guard conditions. */
 /** Per-delivery attempt budget before a scheduled re-enqueue. */
-function deliveryAttempts(env: Env) {
-  const raw = Number(env.PARSE_QUEUE_MAX_ATTEMPTS || "5");
-  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 5;
+function deliveryAttempts(_env: Env) {
+  return 5;
 }
 
-function lockTtlMs(env: Env) {
-  const raw = Number(env.PARSE_QUEUE_LOCK_TTL_MS || "300000");
-  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 300000;
+function lockTtlMs(_env: Env) {
+  return 300000;
 }
 
 /**
@@ -371,7 +369,7 @@ async function processOne(messageId: string, env: Env, requestId: string) {
     const textPlain = typeof parsed.text === "string" ? parsed.text : null;
     const html = typeof parsed.html === "string" ? parsed.html : null;
 
-    const limit = Number(env.HTML_INLINE_LIMIT || "102400");
+    const limit = 102400;
 
     let htmlInline: string | null = null;
     let htmlR2Key: string | null = null;

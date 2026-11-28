@@ -1,4 +1,4 @@
-import type { Env } from "./env";
+import { readSecret, type Env } from "./env";
 
 export type SendProvider = "none" | "cloudflare" | "resend";
 
@@ -29,15 +29,15 @@ export function normalizeSendProvider(value: unknown): SendProvider | null {
   return null;
 }
 
-export function getSendCapabilities(env: Env): SendCapabilities {
+export async function getSendCapabilities(env: Env): Promise<SendCapabilities> {
   return {
     cloudflare: Boolean(env.EMAIL && typeof env.EMAIL.send === "function"),
-    resend: Boolean(typeof env.RESEND_API_KEY === "string" && env.RESEND_API_KEY.trim().length > 0),
+    resend: Boolean(await readSecret(env.RESEND_API_KEY)),
   };
 }
 
-export function canDomainSend(env: Env, provider: string | null | undefined): boolean {
-  const caps = getSendCapabilities(env);
+export async function canDomainSend(env: Env, provider: string | null | undefined): Promise<boolean> {
+  const caps = await getSendCapabilities(env);
   if (provider === "cloudflare") return caps.cloudflare;
   if (provider === "resend") return caps.resend;
   return false;
@@ -134,7 +134,7 @@ export async function sendOutboundEmail(
   }
 
   if (provider === "resend") {
-    const apiKey = typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
+    const apiKey = (await readSecret(env.RESEND_API_KEY)) ?? "";
     if (!apiKey) {
       throw new OutboundNotConfiguredError("resend");
     }
@@ -224,7 +224,7 @@ export async function deliverInternalEmail(
   let htmlR2Key: string | null = null;
   const html = params.html || "";
   if (html) {
-    const inlineLimit = Number(env.HTML_INLINE_LIMIT || "102400") || 102400;
+    const inlineLimit = 102400;
     const htmlBytes = new TextEncoder().encode(html).byteLength;
     if (htmlBytes <= inlineLimit || !env.MAIL_BUCKET || typeof env.MAIL_BUCKET.put !== "function") {
       htmlInline = html;

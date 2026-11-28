@@ -7,10 +7,9 @@ export class MailEventsDO {
   private state: DurableObjectState;
   private maxConnections: number;
 
-  constructor(state: DurableObjectState, env: Record<string, unknown>) {
+  constructor(state: DurableObjectState, _env?: Record<string, unknown>) {
     this.state = state;
-    const raw = Number(typeof env.WS_MAX_CONNECTIONS === "string" ? env.WS_MAX_CONNECTIONS.trim() : env.WS_MAX_CONNECTIONS);
-    this.maxConnections = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 3;
+    this.maxConnections = 3;
   }
 
   async fetch(request: Request) {

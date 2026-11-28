@@ -1,4 +1,29 @@
-import type { Ai, SendEmail } from "@cloudflare/workers-types";
+import type { Ai, SecretsStoreSecret, SendEmail } from "@cloudflare/workers-types";
+
+export type SecretBinding = SecretsStoreSecret | string;
+
+/**
+ * Reads a secret from a Cloudflare Secrets Store binding (`SecretsStoreSecret`)
+ * or a plain string (used in unit tests). Missing Secrets Store entries throw
+ * from `.get()`, so callers treat errors as an unset secret (`null`).
+ */
+export async function readSecret(binding: SecretBinding | undefined | null): Promise<string | null> {
+  if (!binding) return null;
+  if (typeof binding === "string") {
+    const trimmed = binding.trim();
+    return trimmed || null;
+  }
+  if (typeof binding.get === "function") {
+    try {
+      const value = await binding.get();
+      const trimmed = typeof value === "string" ? value.trim() : "";
+      return trimmed || null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 export type ParseQueueMessage = {
   messageId: string;
@@ -14,19 +39,9 @@ export type Env = {
   AUTH_RATE: DurableObjectNamespace;
   /** Outbound mail binding (`[[send_email]]` in wrangler.toml). Absent in bare local dev. */
   EMAIL?: SendEmail;
-  RESEND_API_KEY?: string;
-  HTML_INLINE_LIMIT: string;
-  PARSE_QUEUE_MAX_ATTEMPTS?: string;
-  PARSE_QUEUE_LOCK_TTL_MS?: string;
-  JWT_SECRET: string;
+  JWT_SECRET: SecretBinding;
+  RESEND_API_KEY?: SecretBinding;
+  TURNSTILE_SECRET?: SecretBinding;
   TURNSTILE_MODE?: string;
-  TURNSTILE_SECRET?: string;
   TURNSTILE_SITE_KEY?: string;
-  WS_MAX_CONNECTIONS?: string;
-  LOGIN_FAIL_LIMIT?: string;
-  LOGIN_FAIL_WINDOW_MS?: string;
-  /** Outbound messages per account per day. */
-  SEND_DAILY_LIMIT?: string;
-  /** Days to keep inbound raw mail / sent history; 0 disables cleanup. */
-  MAIL_RETENTION_DAYS?: string;
 };

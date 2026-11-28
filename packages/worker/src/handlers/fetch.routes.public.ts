@@ -11,7 +11,7 @@ export async function handlePublicRoutes(request: Request, env: Env, url: URL, p
   }
 
   if (pathname === "/api/setup/status" && request.method === "GET") {
-    const hasJwtSecret = S.hasJwtSecret(env);
+    const hasJwtSecret = await S.hasJwtSecret(env);
     try {
       const initialized = await S.isInitialized(env);
       const allowRegister = initialized ? (await S.getSetting(env, "allow_register")) === "1" : false;
@@ -30,14 +30,14 @@ export async function handlePublicRoutes(request: Request, env: Env, url: URL, p
   }
 
   if (pathname === "/api/auth/key" && request.method === "GET") {
-    const secret = S.getJwtSecret(env);
+    const secret = await S.getJwtSecret(env);
     if (!secret) return json({ error: "server_misconfigured" }, { status: 500 });
     return json(await issueAuthKeyPair(secret), { headers: { "cache-control": "no-store" } });
   }
 
   if (pathname === "/api/setup/capabilities" && request.method === "GET") {
     if (await S.isInitialized(env)) return json({ error: "already_initialized" }, { status: 409 });
-    return json({ capabilities: getSendCapabilities(env) });
+    return json({ capabilities: await getSendCapabilities(env) });
   }
 
   if (pathname === "/api/setup/domains" && request.method === "POST") {
@@ -58,7 +58,7 @@ export async function handlePublicRoutes(request: Request, env: Env, url: URL, p
   }
 
   if (pathname === "/api/setup/init" && request.method === "POST") {
-    if (!S.hasJwtSecret(env)) return json({ error: "server_misconfigured" }, { status: 500 });
+    if (!(await S.hasJwtSecret(env))) return json({ error: "server_misconfigured" }, { status: 500 });
     const initialized = await S.isInitialized(env);
     if (initialized) return json({ error: "already_initialized" }, { status: 409 });
 
@@ -150,7 +150,7 @@ export async function handlePublicRoutes(request: Request, env: Env, url: URL, p
     }
 
     const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
-    const secret = S.getJwtSecret(env);
+    const secret = await S.getJwtSecret(env);
     if (!secret) return json({ error: "server_misconfigured" }, { status: 500 });
     const token = await signJwt({ sub: id, username, isAdmin: true, exp, pv: passwordVersion(passwordHash) }, secret);
     const secure = url.protocol === "https:";
@@ -164,7 +164,7 @@ export async function handlePublicRoutes(request: Request, env: Env, url: URL, p
   }
 
   if (pathname === "/api/auth/register" && request.method === "POST") {
-    if (!S.hasJwtSecret(env)) return json({ error: "server_misconfigured" }, { status: 500 });
+    if (!(await S.hasJwtSecret(env))) return json({ error: "server_misconfigured" }, { status: 500 });
     if (!(await S.isInitialized(env))) return json({ error: "not_initialized" }, { status: 409 });
     const allowRegister = (await S.getSetting(env, "allow_register")) === "1";
     if (!allowRegister) return json({ error: "register_disabled" }, { status: 403 });
@@ -235,7 +235,7 @@ export async function handlePublicRoutes(request: Request, env: Env, url: URL, p
     }
 
     const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
-    const secret = S.getJwtSecret(env);
+    const secret = await S.getJwtSecret(env);
     if (!secret) return json({ error: "server_misconfigured" }, { status: 500 });
     const token = await signJwt({ sub: id, username, isAdmin: false, exp, pv: passwordVersion(passwordHash) }, secret);
     const secure = url.protocol === "https:";
@@ -247,7 +247,7 @@ export async function handlePublicRoutes(request: Request, env: Env, url: URL, p
   }
 
   if (pathname === "/api/auth/login" && request.method === "POST") {
-    if (!S.hasJwtSecret(env)) return json({ error: "server_misconfigured" }, { status: 500 });
+    if (!(await S.hasJwtSecret(env))) return json({ error: "server_misconfigured" }, { status: 500 });
     if (!(await S.isInitialized(env))) return json({ error: "not_initialized" }, { status: 409 });
     const body = await S.readJsonBody(request);
     if (!body) return json({ error: "invalid_json" }, { status: 400 });
@@ -295,7 +295,7 @@ export async function handlePublicRoutes(request: Request, env: Env, url: URL, p
 
     const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
     const isAdmin = Boolean(user.is_admin);
-    const secret = S.getJwtSecret(env);
+    const secret = await S.getJwtSecret(env);
     if (!secret) return json({ error: "server_misconfigured" }, { status: 500 });
     const token = await signJwt(
       { sub: user.id, username, isAdmin, exp, pv: passwordVersion(user.password_hash) },

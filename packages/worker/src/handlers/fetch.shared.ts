@@ -1,4 +1,4 @@
-import type { Env } from "../env";
+import { readSecret, type Env } from "../env";
 import { json } from "../http";
 import { decryptAuthPayload, getBearerToken, passwordVersionMatches, verifyJwt, type JwtPayload } from "../auth";
 import { normalizeSendProvider, type SendProvider } from "../outbound";
@@ -109,7 +109,7 @@ export async function resolvePasswordPayload(
   const rec = asRecord(body);
   const enc = rec ? rec["encryptedAuth"] : undefined;
   if (enc !== undefined && enc !== null) {
-    const secret = getJwtSecret(env);
+    const secret = await getJwtSecret(env);
     if (!secret) return json({ error: "server_misconfigured" }, { status: 500 });
     const decrypted = await decryptAuthPayload(enc, secret);
     if (!decrypted) return json({ error: "invalid_encrypted_payload" }, { status: 400 });
@@ -130,17 +130,16 @@ export function isValidUsername(username: string) {
   return /^[a-zA-Z0-9_]{3,32}$/.test(username);
 }
 
-export function getJwtSecret(env: Env) {
-  const v = typeof env.JWT_SECRET === "string" ? env.JWT_SECRET.trim() : "";
-  return v || null;
+export async function getJwtSecret(env: Env) {
+  return readSecret(env.JWT_SECRET);
 }
 
-export function hasJwtSecret(env: Env) {
-  return Boolean(getJwtSecret(env));
+export async function hasJwtSecret(env: Env) {
+  return Boolean(await getJwtSecret(env));
 }
 
 export async function verifyJwtWithEnv(token: string, env: Env) {
-  const secret = getJwtSecret(env);
+  const secret = await getJwtSecret(env);
   if (!secret) return null;
   return verifyJwt(token, secret);
 }
@@ -203,18 +202,9 @@ export async function setSetting(env: Env, key: string, value: string) {
 }
 
 export async function getTurnstileConfig(env: Env) {
-  const modeFromDb = parseTurnstileMode((await getSetting(env, "turnstile_mode")) || "");
-  const modeFromEnv = parseTurnstileMode(typeof env.TURNSTILE_MODE === "string" ? env.TURNSTILE_MODE : "");
-  const mode = modeFromDb ?? modeFromEnv ?? "off";
-
-  const siteKeyFromDb = ((await getSetting(env, "turnstile_site_key")) || "").trim();
-  const siteKeyFromEnv = (typeof env.TURNSTILE_SITE_KEY === "string" ? env.TURNSTILE_SITE_KEY : "").trim();
-  const siteKey = siteKeyFromDb || siteKeyFromEnv || "";
-
-  const secretFromDb = ((await getSetting(env, "turnstile_secret")) || "").trim();
-  const secretFromEnv = (typeof env.TURNSTILE_SECRET === "string" ? env.TURNSTILE_SECRET : "").trim();
-  const secret = secretFromDb || secretFromEnv || "";
-
+  const mode = parseTurnstileMode(typeof env.TURNSTILE_MODE === "string" ? env.TURNSTILE_MODE : "") ?? "off";
+  const siteKey = (typeof env.TURNSTILE_SITE_KEY === "string" ? env.TURNSTILE_SITE_KEY : "").trim();
+  const secret = (await readSecret(env.TURNSTILE_SECRET)) ?? "";
   return { mode, siteKey, secret, hasSecret: Boolean(secret) };
 }
 
@@ -431,9 +421,8 @@ export async function authRateReset(env: Env, key: string) {
 /** Default outbound messages per day per account. */
 const DEFAULT_SEND_DAILY_LIMIT = 200;
 
-function sendDailyLimit(env: Env) {
-  const raw = Number(env.SEND_DAILY_LIMIT || String(DEFAULT_SEND_DAILY_LIMIT));
-  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : DEFAULT_SEND_DAILY_LIMIT;
+function sendDailyLimit(_env: Env) {
+  return DEFAULT_SEND_DAILY_LIMIT;
 }
 
 /**
@@ -531,21 +520,6 @@ export function parseSettingInt(raw: string | null, fallback: number, limit = 1)
 /** `max_aliases = 0` means "aliases disabled", so 0 must be a valid value here. */
 export async function getMaxAliases(env: Env) {
   return parseSettingInt(await getSetting(env, "max_aliases"), 3, 0);
-}
-
-export const DEFAULT_MAIL_RETENTION_DAYS = 90;
-
-/**
- * How long inbound raw mail, oversized HTML and sent history are kept.
- * `0` disables cleanup entirely; an unset value falls back to the
- * `MAIL_RETENTION_DAYS` var and then to the default.
- */
-export async function getMailRetentionDays(env: Env) {
-  const fromDb = await getSetting(env, "retention_days");
-  if (typeof fromDb === "string" && fromDb.trim()) {
-    return parseSettingInt(fromDb, DEFAULT_MAIL_RETENTION_DAYS, 0);
-  }
-  return parseSettingInt(env.MAIL_RETENTION_DAYS ?? null, DEFAULT_MAIL_RETENTION_DAYS, 0);
 }
 
 export async function isInitialized(env: Env) {
@@ -711,7 +685,7 @@ async function sessionStillValid(env: Env, payload: JwtPayload) {
 }
 
 export async function requireAuth(request: Request, env: Env) {
-  if (!hasJwtSecret(env)) return null;
+  if (!(await hasJwtSecret(env))) return null;
   const token = getBearerToken(request) || getSessionTokenFromCookie(request);
   if (!token) return null;
   const payload = await verifyJwtWithEnv(token, env);
@@ -721,7 +695,7 @@ export async function requireAuth(request: Request, env: Env) {
 }
 
 export async function requireAuthWs(request: Request, env: Env) {
-  if (!hasJwtSecret(env)) return null;
+  if (!(await hasJwtSecret(env))) return null;
   const token = getBearerToken(request) || getSessionTokenFromCookie(request);
   if (!token) return null;
   const payload = await verifyJwtWithEnv(token, env);

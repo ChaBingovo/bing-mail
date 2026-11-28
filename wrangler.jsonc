@@ -22,20 +22,26 @@
       "name": "EMAIL"
     }
   ],
-  "vars": {
-    "HTML_INLINE_LIMIT": "102400",
-    "PARSE_QUEUE_MAX_ATTEMPTS": "5",
-    "WS_MAX_CONNECTIONS": "3",
-    "LOGIN_FAIL_LIMIT": "5",
-    "LOGIN_FAIL_WINDOW_MS": "600000",
-    // Outbound messages per account per day (enforced per user via the AUTH_RATE DO).
-    "SEND_DAILY_LIMIT": "200",
-    // Days of mail (inbound raw + oversized HTML + sent history) kept before the cron
-    // sweep deletes it. 0 disables cleanup. The `retention_days` D1 setting overrides this.
-    "MAIL_RETENTION_DAYS": "90"
-  },
+  "secrets_store_secrets": [
+    {
+      "binding": "JWT_SECRET",
+      "store_id": "<SECRETS_STORE_ID>",
+      "secret_name": "JWT_SECRET"
+    },
+    {
+      "binding": "RESEND_API_KEY",
+      "store_id": "<SECRETS_STORE_ID>",
+      "secret_name": "RESEND_API_KEY"
+    },
+    {
+      "binding": "TURNSTILE_SECRET",
+      "store_id": "<SECRETS_STORE_ID>",
+      "secret_name": "TURNSTILE_SECRET"
+    }
+  ],
   "triggers": {
-    // Daily retention sweep; see handleScheduled in packages/worker/src/handlers/maintenance.ts.
+    // Daily sweep that marks abandoned PENDING mail as FAILED; see handleScheduled in
+    // packages/worker/src/handlers/maintenance.ts. Mail is never expired by age.
     "crons": ["17 3 * * *"]
   },
   "ai": {

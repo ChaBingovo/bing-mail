@@ -63,5 +63,5 @@ pre{white-space:pre-wrap;word-break:break-word}
     }
   });
 
-  return <div ref={host} class="h-full w-full overflow-auto rounded-lg bg-white/5" />;
+  return <div ref={host} class="w-full overflow-x-auto rounded-xl bg-white/5" />;
 }

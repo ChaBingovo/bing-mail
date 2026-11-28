@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const SHELL = process.env.ComSpec || "cmd.exe";
@@ -80,6 +80,16 @@ export function prepareLocalWranglerConfig(workerRoot: string) {
   const localConfigPath = resolve(workerRoot, ".wrangler-xdg/wrangler.local.jsonc");
   mkdirSync(resolve(workerRoot, ".wrangler-xdg"), { recursive: true });
   writeFileSync(localConfigPath, JSON.stringify(parsed, null, 2), "utf8");
+  // Wrangler looks for `.dev.vars` next to the config file it was given. Because the
+  // generated config lives in `.wrangler-xdg/`, mirror the repo-root file there, or
+  // local dev would start without JWT_SECRET. The directory is generated and git-ignored.
+  const rootVars = resolve(workerRoot, "../../.dev.vars");
+  const localVars = resolve(workerRoot, ".wrangler-xdg/.dev.vars");
+  if (existsSync(rootVars)) {
+    copyFileSync(rootVars, localVars);
+  } else if (existsSync(localVars)) {
+    rmSync(localVars);
+  }
   return "packages/worker/.wrangler-xdg/wrangler.local.jsonc";
 }
 

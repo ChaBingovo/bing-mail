@@ -84,7 +84,7 @@ test("/api/user/ws upgrade, ping/pong, connection limit, notify fanout", async (
   const token = await signJwt({ sub: "u1", exp: Math.floor(Date.now() / 1000) + 60 }, jwtSecret);
 
   const state = createState();
-  const mailEvents = new MailEventsDO(state as any, { WS_MAX_CONNECTIONS: "2" });
+  const mailEvents = new MailEventsDO(state as any);
   const namespace = {
     idFromName() {
       return "id-1";
@@ -113,12 +113,14 @@ test("/api/user/ws upgrade, ping/pong, connection limit, notify fanout", async (
 
   const ws1 = await connect();
   const ws2 = await connect();
+  const ws3 = await connect();
 
-  const req3 = new Request("https://local/api/user/ws", {
+  const req4 = new Request("https://local/api/user/ws", {
     headers: { upgrade: "websocket", cookie: `bingmail_session=${encodeURIComponent(token)}` },
   });
-  const res3 = await handleUserRoutes(req3, env, new URL(req3.url), "/api/user/ws");
-  expect(res3?.status).toBe(429);
+  const res4 = await handleUserRoutes(req4, env, new URL(req4.url), "/api/user/ws");
+  expect(res4?.status).toBe(429);
+  void ws3;
 
   const ws1Msgs: unknown[] = [];
   ws1.addEventListener("message", (evt) => ws1Msgs.push(evt.data));

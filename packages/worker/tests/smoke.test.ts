@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { signJwt, verifyJwt } from "../src/auth";
+import { readSecret } from "../src/env";
 import { decodeCursor, encodeCursor, parseTurnstileMode, verifyJwtWithEnv } from "../src/handlers/fetch.shared";
 
 test("cursor encode/decode roundtrip", () => {
@@ -28,4 +29,10 @@ test("verifyJwtWithEnv verifies signed token", async () => {
   expect(direct?.sub).toBe("u1");
   const withEnv = await verifyJwtWithEnv(token, env);
   expect(withEnv?.sub).toBe("u1");
+});
+
+test("readSecret reads SecretsStoreSecret bindings and treats missing secrets as null", async () => {
+  expect(await readSecret({ get: async () => "  store-secret  " })).toBe("store-secret");
+  expect(await readSecret({ get: async () => { throw new Error("not found"); } })).toBeNull();
+  expect(await readSecret(undefined)).toBeNull();
 });

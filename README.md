@@ -135,7 +135,7 @@ Bingmail 的所有 Cloudflare 资源绑定与默认环境变量都已声明在�
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ChaBingovo/bing-mail)
 
 1. 点击上方按钮并授权 GitHub（页面会读取仓库根目录的 [wrangler.jsonc](./wrangler.jsonc)、[package.json](./package.json) 和 [.dev.vars.example](./.dev.vars.example)）。
-2. 在环境变量 / Secret 表单中填写 `JWT_SECRET`（任意长随机字符串，用于签发登录会话，**必填**）。
+2. 在 Cloudflare Secrets Store 创建 Store 并在 [wrangler.jsonc](./wrangler.jsonc) 的 `secrets_store_secrets` 中填入 `store_id`，同时写入 `JWT_SECRET`（任意长随机字符串，用于签发登录会话，**必填**）。
 3. 确认构建与部署命令：
    - **Build command**：`bun run build`
    - **Deploy command**：`bun run deploy`（会先自动建库并部署 Worker，再执行 `npx wrangler d1 migrations apply DB --remote` 创建全部数据库表）
@@ -156,9 +156,8 @@ Bingmail 的所有 Cloudflare 资源绑定与默认环境变量都已声明在�
    - **部署命令（Deploy command）**：**一定要把默认的 `npx wrangler deploy` 改成 `bun run deploy`**！
      - 原因：默认的 `npx wrangler deploy` 只会创建空 D1 数据库，**不会创建数据表**；改为 `bun run deploy` 后才会自动执行 `npx wrangler d1 migrations apply DB --remote` 建表。
 4. 点击 **部署（Deploy）**。
-5. 部署成功后，进入该 Worker 的 **Settings（设置）-> Variables and Secrets（变量和机密）**，添加至少一个 **Secret**：
-   - 变量名：`JWT_SECRET`，类型选 **Secret**，值填一个高强度随机字符串（例如 32 位以上随机字符）。
-6. 如刚才忘了改 Deploy command 或后补了 `JWT_SECRET`，点击 **Retry build / 重新部署** 或触发一次构建即可。
+5. 部署成功后，在 Cloudflare 控制台 **Secrets Store** 中创建或选择 Store，将 `store_id` 填入 [wrangler.jsonc](./wrangler.jsonc) 的 `secrets_store_secrets`，并在 Store 中添加 `JWT_SECRET`（32 位以上随机字符）。
+6. 如刚才忘了改 Deploy command 或后补了 `store_id` / `JWT_SECRET`，点击 **Retry build / 重新部署** 或触发一次构建即可。
 
 ---
 
@@ -174,8 +173,8 @@ bunx wrangler login
 bun run build
 bun run deploy
 
-# 3. 写入必填 Secret
-bunx wrangler secret put JWT_SECRET
+# 3. 写入必填 Secret（将 <SECRETS_STORE_ID> 替换为你的 Secrets Store ID）
+bunx wrangler secrets-store secret create <SECRETS_STORE_ID> --name JWT_SECRET --scopes workers --remote
 ```
 
 ---
@@ -195,27 +194,24 @@ bunx wrangler secret put JWT_SECRET
 | `ASSETS` | Static Assets | 托管 `apps/web/dist` 前端静态页面 | 自动上传 |
 | `EMAIL` | Send Email | Cloudflare Email Service 发信绑定（按域名可选） | 自动绑定（发信需域内开通） |
 
-#### 2. 已内置默认值的环境变量（已在 `wrangler.jsonc` 的 `vars` 中配置，通常无需改动）
+#### 2. 已内置默认值的运行时参数（无需在控制台配置）
 
-| 变量名 | 默认值 | 用途 |
-| --- | --- | --- |
-| `HTML_INLINE_LIMIT` | `102400` | HTML 正文小于 100 KiB 存 D1，超过存 R2 |
-| `PARSE_QUEUE_MAX_ATTEMPTS` | `5` | 队列解析最大重试次数 |
-| `WS_MAX_CONNECTIONS` | `3` | 单账号允许的同时 WebSocket 连接数 |
-| `LOGIN_FAIL_LIMIT` | `5` | 登录失败锁定阈值 |
-| `LOGIN_FAIL_WINDOW_MS` | `600000` | 登录限流统计窗口（10 分钟） |
-| `SEND_DAILY_LIMIT` | `200` | 单账号每日外发邮件上限 |
-| `MAIL_RETENTION_DAYS` | `90` | 邮件保留天数（`0` 关闭清理；可在管理后台覆盖） |
+以下参数已收敛为代码内置默认值，不再占用 Cloudflare 控制台的环境变量列表：
+- `HTML_INLINE_LIMIT = 102400`（HTML 正文小于 100 KiB 存 D1，超过存 R2）
+- `PARSE_QUEUE_MAX_ATTEMPTS = 5`（队列解析最大重试次数）
+- `WS_MAX_CONNECTIONS = 3`（单账号允许的同时 WebSocket 连接数）
+- `LOGIN_FAIL_LIMIT = 5`、`LOGIN_FAIL_WINDOW_MS = 600000`（登录失败 10 分钟内最多 5 次）
+- `SEND_DAILY_LIMIT = 200`（单账号每日外发邮件上限）
 
-#### 3. 需要手动配置的 Secrets（敏感密钥，不可写入 `wrangler.jsonc`）
+#### 3. Secrets Store 密钥与 Turnstile 配置
 
-在 Cloudflare 控制台 **Worker -> Settings -> Variables and Secrets**（选 Secret 类型）或通过 `wrangler secret put` 设置：
+密钥统一由 **Cloudflare Secrets Store** 托管（已在 `wrangler.jsonc` 的 `secrets_store_secrets` 声明，部署前请将 `<SECRETS_STORE_ID>` 替换为你的 Store ID）：
 
 | Secret 名称 | 是否必填 | 说明 |
 | --- | --- | --- |
 | `JWT_SECRET` | **必填** | 登录 Cookie JWT 签名密钥；未设置时无法完成初始化与登录 |
 | `RESEND_API_KEY` | 选填 | 仅当你在管理后台把某个域名发信商设为 **Resend** 时需要 |
-| `TURNSTILE_SECRET` | 选填 | 仅当在管理后台启用 Turnstile 人机验证时需要（Site Key 在后台界面里填） |
+| `TURNSTILE_SECRET` | 选填 | 仅当启用 Turnstile 人机验证时需要（需同时在 Cloudflare Worker 变量中设置 `TURNSTILE_MODE` 和 `TURNSTILE_SITE_KEY`） |
 
 ---
 
@@ -237,11 +233,11 @@ bunx wrangler secret put JWT_SECRET
 - **刚部署完打开不是初始化向导，或提示“D1 数据库尚未初始化表结构”**：
   - 这是因为 Workers Builds 的 **Deploy command** 仍为默认的 `npx wrangler deploy`，只创建了空 D1 数据库但没跑建表迁移。
   - 解决办法：在 Worker 的 **Settings -> Builds** 将 Deploy command 改为 `bun run deploy` 后重新部署（或在本地登录 Wrangler 后执行一次 `npx wrangler d1 migrations apply DB --remote`）。
-- **提示“尚未配置 JWT_SECRET Secret”**：
-  - 请在 Worker 的 **Settings -> Variables and Secrets** 添加类型为 **Secret** 的 `JWT_SECRET` 后重新部署或刷新。
+- **提示“尚未配置 JWT_SECRET”**：
+  - 请在 Cloudflare Secrets Store 创建 `JWT_SECRET` 并在 [wrangler.jsonc](./wrangler.jsonc) 填写 `store_id` 后重新部署。
 - **本地开发变量（`.dev.vars`）与后台设置表（`app_settings`）**：
   - 本地开发在根目录创建 `.dev.vars`（至少包含 `JWT_SECRET=dev-secret`，其余 `TURNSTILE_MODE=off` 等见 [docs/quickstart.md](./docs/quickstart.md)）。
-  - 注册开关 `allow_register`、每号最大别名数 `max_aliases`、保留天数 `retention_days` 等运行期配置存储在 D1 `app_settings` 表中，直接通过网页管理后台修改即可。
+  - 注册开关 `allow_register`、每号最大别名数 `max_aliases`等运行期配置存储在 D1 `app_settings` 表中，直接通过网页管理后台修改即可。
 
 ---
 

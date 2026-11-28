@@ -20,8 +20,8 @@ Bingmail 是部署在 Cloudflare 上的个人网页邮箱：使用自有域名�
 | 外部图片 | 可用 | 同源媒体代理，拦截私网目标，限制重定向、大小并校验内容类型/魔数 |
 | 搜索 | 可用 | D1 FTS5 搜索主题与纯文本；支持安全默认模式、高级 FTS 语法和管理员跨邮箱搜索 |
 | 实时提示 | 可用 | Durable Object WebSocket 推送；连续重连失败时轮询回退 |
-| 邮箱管理 | 可用 | 别名配额、黑名单、管理员用户/域名/注册/Turnstile/保留期管理；已读状态服务端同步 |
-| 生命周期 | 可用 | 删除邮件、每日保留期清理、同步删除附件与 FTS；默认保留 90 天，`0` 为永久保留 |
+| 邮箱管理 | 可用 | 别名配额、黑名单、管理员用户/域名/注册/Turnstile 管理；已读状态服务端同步 |
+| 生命周期 | 可用 | 邮件永久保留，仅在用户删除邮件/邮箱时移除，同步删除附件与 FTS；已移除按天数自动清理 |
 | 发信 | 基础可用 | 原生 `send_email`、主邮箱或别名发件、纯文本正文、每日额度、失败记录与已发送摘要 |
 | AI | 基础可用 | Workers AI 提取验证码与服务名；AI 不可用或失败不会阻断邮件解析 |
 
@@ -33,7 +33,7 @@ Bingmail 是部署在 Cloudflare 上的个人网页邮箱：使用自有域名�
 - 没有用户可配置的 Webhook（TG、Bark、钉钉、企业微信等）。
 - 自动化测试覆盖单元、路由和本地模拟；真实 Cloudflare 环境的收信 → Queue → R2/D1 → 通知端到端测试尚未建立。
 - 邮件 HTML 的主防线是 DOMPurify、禁止危险标签/属性、Shadow DOM、链接隔离和图片代理。HTML 下载接口的 CSP 不应被描述为阅读器本身的 CSP 沙箱。
-- 目前仍兼容从 D1 读取 `turnstile_secret`。这与“密钥应只存 Worker Secret”的目标冲突，应优先迁移并移除。
+- 密钥（`JWT_SECRET`、`RESEND_API_KEY`、`TURNSTILE_SECRET`）统一迁移至 Cloudflare Secrets Store；Turnstile 仅通过 Cloudflare 配置，已移除 D1 `turnstile_secret` 及网页端 Turnstile 表单。
 
 ## 验证基线
 
@@ -48,7 +48,7 @@ Bingmail 是部署在 Cloudflare 上的个人网页邮箱：使用自有域名�
 ## 下一轮建议
 
 1. **可靠性**：引入 intake/outbox 状态机、入站幂等键（Message-ID + 原文哈希兜底）和孤儿 R2 对象清理。
-2. **安全与交付**：把 Turnstile secret 从 D1 迁移到 Worker Secret；提交 `bun.lock`、固定 CI Bun 版本并使用冻结安装；补 Origin/CSRF 纵深校验。
+2. **安全与交付**：提交 `bun.lock`、固定 CI Bun 版本并使用冻结安装；补 Origin/CSRF 纵深校验。
 3. **测试与可观测性**：建立独立 Cloudflare 测试环境，监控 Queue 积压、FAILED 比例、R2/D1 错误和 CPU 限额。
 4. **产品闭环**：先补发信附件、CC/BCC、草稿与 HTML；随后完成归档/标签/会话串和 Webhook。
 5. **智能化**：在用户可选择、可关闭且有成本上限的前提下增加分类、账单和会议提取。

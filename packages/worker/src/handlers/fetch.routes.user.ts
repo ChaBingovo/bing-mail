@@ -68,10 +68,10 @@ export async function handleUserRoutes(request: Request, env: Env, url: URL, pat
     }
 
     const candidates = [row.address, ...aliasRows.results.map((a) => a.address)];
-    const sendableAddresses = candidates.filter((addr) => {
-      const dom = extractDomainFromAddress(addr);
-      return canDomainSend(env, providerByDomain.get(dom));
-    });
+    const sendableFlags = await Promise.all(
+      candidates.map((addr) => canDomainSend(env, providerByDomain.get(extractDomainFromAddress(addr)))),
+    );
+    const sendableAddresses = candidates.filter((_, idx) => sendableFlags[idx]);
 
     return json({
       address: row.address,
@@ -147,7 +147,7 @@ export async function handleUserRoutes(request: Request, env: Env, url: URL, pat
       }
     }
 
-    if (externalRecipients.length > 0 && !canDomainSend(env, sendProvider)) {
+    if (externalRecipients.length > 0 && !(await canDomainSend(env, sendProvider))) {
       return json({ error: "mail_not_configured" }, { status: 503 });
     }
 

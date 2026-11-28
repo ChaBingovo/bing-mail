@@ -16,10 +16,10 @@ export class AuthRateLimitDO {
   private limit: number;
   private windowMs: number;
 
-  constructor(state: DurableObjectState, env: Record<string, unknown>) {
+  constructor(state: DurableObjectState, _env?: Record<string, unknown>) {
     this.state = state;
-    this.limit = toInt(env.LOGIN_FAIL_LIMIT, 5);
-    this.windowMs = toInt(env.LOGIN_FAIL_WINDOW_MS, 10 * 60 * 1000);
+    this.limit = 5;
+    this.windowMs = 10 * 60 * 1000;
   }
 
   /**

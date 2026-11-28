@@ -17,8 +17,8 @@ export function EmailList(props: {
   markingAllRead?: boolean;
 }) {
   return (
-    <section class="h-full min-w-0 border-r border-white/10 bg-white/0 p-2">
-      <div class="flex items-center justify-between gap-2 px-2 py-2 text-xs font-medium text-zinc-400">
+    <section class="flex h-full min-w-0 flex-col border-r border-white/10 bg-white/0">
+      <div class="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-3 text-xs font-medium text-zinc-400">
         <span class="min-w-0 truncate">
           <Show when={props.mailboxAddress} fallback={"全部收件箱"}>
             {props.mailboxAddress}
@@ -36,9 +36,9 @@ export function EmailList(props: {
         </Show>
       </div>
 
-      <div class="h-[calc(100%-36px)] overflow-auto px-2 pb-4">
-        <Show when={!props.loading} fallback={<div class="text-sm text-zinc-500">加载中…</div>}>
-          <Show when={props.messages.length > 0} fallback={<div class="px-2 py-6 text-sm text-zinc-500">暂无邮件</div>}>
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <Show when={!props.loading} fallback={<div class="px-4 py-6 text-sm text-zinc-500">加载中…</div>}>
+          <Show when={props.messages.length > 0} fallback={<div class="px-4 py-6 text-sm text-zinc-500">暂无邮件</div>}>
             <For each={props.messages}>
               {(m) => {
                 const code = m.aiCode;
@@ -46,8 +46,8 @@ export function EmailList(props: {
                 const unread = () => !m.isRead;
                 return (
                   <button
-                    class="pressable spring-colors mt-2 w-full rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-left hover:bg-white/10"
-                    classList={{ "bg-white/10": props.selectedId === m.id }}
+                    class="spring-colors block w-full border-b border-l-2 border-b-white/5 border-l-transparent px-4 py-3 text-left hover:bg-white/5"
+                    classList={{ "bg-indigo-500/10 !border-l-indigo-400": props.selectedId === m.id }}
                     onClick={() => props.setSelectedId(m.id)}
                   >
                     <div class="flex items-center justify-between gap-2">
@@ -93,7 +93,7 @@ export function EmailList(props: {
               }}
             </For>
 
-            <div class="mt-3 flex flex-col items-center gap-2">
+            <div class="flex flex-col items-center gap-2 p-3">
               <Show when={props.loadMoreError}>
                 <div class="w-full rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-center text-xs text-rose-200">
                   {props.loadMoreError}

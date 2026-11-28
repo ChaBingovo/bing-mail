@@ -15,6 +15,8 @@ function formatSize(bytes: number) {
 
 export function EmailViewer(props: {
   detail: MessageDetail | null;
+  loading?: boolean;
+  error?: string;
   html: string;
   text: string;
   onReply?: (detail: MessageDetail) => void;
@@ -61,10 +63,43 @@ export function EmailViewer(props: {
   };
 
   return (
-    <main class="h-full min-w-0 overflow-y-auto overflow-x-hidden bg-white/0 p-3 sm:p-5">
-      <Show when={props.detail} fallback={<div class="text-sm text-zinc-500">选择一封邮件查看详情</div>}>
+    <main class="h-full min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-white/0 px-4 py-4 sm:px-8 sm:py-6">
+      <Show
+        when={props.detail}
+        fallback={
+          <div class="mx-auto w-full max-w-3xl">
+            <Show when={props.onBack && (props.loading || props.error)}>
+              <div class="mb-4 md:hidden">
+                <button
+                  type="button"
+                  class="spring-colors inline-flex items-center gap-1 rounded-xl bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+                  onClick={() => props.onBack?.()}
+                >
+                  ← 返回列表
+                </button>
+              </div>
+            </Show>
+            <Show
+              when={props.loading}
+              fallback={
+                <div class="text-sm text-zinc-500">{props.error || "选择一封邮件查看详情"}</div>
+              }
+            >
+              <div class="space-y-4" aria-busy="true">
+                <div class="skeleton h-6 w-2/3 rounded-lg" />
+                <div class="skeleton h-3.5 w-1/3 rounded-md" />
+                <div class="skeleton mt-6 h-3.5 w-full rounded-md" />
+                <div class="skeleton h-3.5 w-11/12 rounded-md" />
+                <div class="skeleton h-3.5 w-4/5 rounded-md" />
+                <div class="skeleton h-3.5 w-9/12 rounded-md" />
+              </div>
+            </Show>
+          </div>
+        }
+      >
+
         {(d) => (
-          <div class="flex min-h-full min-w-0 flex-col gap-4">
+          <div class="viewer-enter mx-auto flex min-h-full w-full max-w-3xl min-w-0 flex-col gap-4">
             <Show when={props.onBack}>
               <div class="md:hidden">
                 <button
