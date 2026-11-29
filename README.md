@@ -155,6 +155,7 @@ Bingmail 的所有 Cloudflare 资源绑定与默认环境变量都已声明在�
    - **构建命令（Build command）**：`bun run build`（默认 `npm run build` 也能跑通）
    - **部署命令（Deploy command）**：**一定要把默认的 `npx wrangler deploy` 改成 `bun run deploy`**！
      - 原因：默认的 `npx wrangler deploy` 只会创建空 D1 数据库，**不会创建数据表**；改为 `bun run deploy` 后才会自动执行 `npx wrangler d1 migrations apply DB --remote` 建表。
+   - **（可选）预览分支命令（Preview / Non-production branch command）**：如需监听 `dev` 分支自动生成预览环境，在 **Settings -> Builds -> Branch control** 开启非生产分支构建（只包含 `dev`），并将预览命令设为 `bun run preview`（即 `npx wrangler preview`），同时在预览环境单独配置 `JWT_SECRET` Secret。
 4. 点击 **部署（Deploy）**。
 5. 部署成功后，进入该 Worker 的 **Settings（设置）-> Variables and Secrets（变量和机密）**，添加至少一个 **Secret**：
    - 变量名：`JWT_SECRET`，类型选 **Secret**，值填一个高强度随机字符串（例如 32 位以上随机字符）。
